@@ -1,0 +1,43 @@
+name: Flux Batch 1 (cb1-cb5)
+
+on:
+  schedule:
+    - cron: '0 2 * * *'   # Daily at 2:00 AM UTC
+  workflow_dispatch:
+
+jobs:
+  run-scraper:
+    name: Run ${{ matrix.module }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module:
+          - wm_cb1
+          - wm_cb2
+          - wm_cb3
+          - wm_cb4
+          - wm_cb5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install Playwright browsers
+        run: playwright install chromium --with-deps
+
+      - name: Run ${{ matrix.module }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          S3_BUCKET_NAME: ${{ secrets.S3_BUCKET_NAME }}
+        run: python -m ${{ matrix.module }}.main
